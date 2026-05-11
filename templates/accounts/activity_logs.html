@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Activity Logs - SmartHire{% endblock %}
+{% block content %}
+<div class="space-y-6 fade-in">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <h2 class="text-2xl font-black text-gray-900 dark:text-white">Activity Logs</h2>
+    <span class="text-sm text-gray-500">Full audit trail of all platform actions</span>
+  </div>
+
+  <form method="GET" class="flex flex-wrap gap-3">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by email, action, description..."
+      class="flex-1 min-w-48 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+    <input type="date" name="date" value="{{ date_filter }}"
+      class="px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+    <button type="submit" class="px-5 py-3 rounded-xl gradient-card text-white font-semibold text-sm hover:opacity-90">Filter</button>
+    {% if q or date_filter %}<a href="{% url 'activity_logs' %}" class="px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400">Clear</a>{% endif %}
+  </form>
+
+  <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50 dark:bg-gray-800">
+          <tr class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <th class="px-6 py-4 text-left">User</th>
+            <th class="px-6 py-4 text-left">Action</th>
+            <th class="px-6 py-4 text-left">Description</th>
+            <th class="px-6 py-4 text-left">IP</th>
+            <th class="px-6 py-4 text-left">Time</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-800">
+          {% for log in logs %}
+          <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+            <td class="px-6 py-3">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 gradient-card rounded-lg flex items-center justify-center text-white text-xs font-bold">{{ log.user.first_name|first|default:"?"|upper }}</div>
+                <div>
+                  <div class="text-sm font-medium text-gray-900 dark:text-white">{{ log.user.email|default:"System" }}</div>
+                  <div class="text-xs text-gray-400">{{ log.user.role|default:""|title }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-6 py-3">
+              <span class="text-xs px-2 py-1 rounded-full bg-brand-100 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 font-medium whitespace-nowrap">{{ log.action }}</span>
+            </td>
+            <td class="px-6 py-3 text-sm text-gray-600 dark:text-gray-400 max-w-xs truncate" title="{{ log.description }}">{{ log.description }}</td>
+            <td class="px-6 py-3 text-xs text-gray-500 font-mono">{{ log.ip_address|default:"—" }}</td>
+            <td class="px-6 py-3 text-xs text-gray-500 whitespace-nowrap">{{ log.created_at|date:"d M Y H:i" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center py-12 text-gray-400">No activity logs found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if logs.has_other_pages %}
+  <div class="flex justify-center gap-2">
+    {% if logs.has_previous %}<a href="?page={{ logs.previous_page_number }}&q={{ q }}&date={{ date_filter }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">← Prev</a>{% endif %}
+    <span class="px-4 py-2 rounded-xl gradient-card text-white text-sm font-semibold">{{ logs.number }}/{{ logs.paginator.num_pages }}</span>
+    {% if logs.has_next %}<a href="?page={{ logs.next_page_number }}&q={{ q }}&date={{ date_filter }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">Next →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

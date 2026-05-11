@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% block title %}Manage Jobs - SmartHire{% endblock %}
+{% block content %}
+<div class="space-y-6 fade-in">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h2 class="text-2xl font-black text-gray-900 dark:text-white">Manage Jobs</h2>
+      <p class="text-gray-500 text-sm">Jobs posted by {{ request.user.company_profile.company_name }}</p>
+    </div>
+    <a href="{% url 'create_job' %}" class="px-5 py-2.5 rounded-xl gradient-card text-white font-semibold text-sm flex items-center gap-2 hover:opacity-90 transition-all shadow-lg shadow-indigo-500/30">
+      <i class="fa-solid fa-plus"></i> Post New Job
+    </a>
+  </div>
+
+  <!-- Filters -->
+  <form method="GET" class="flex flex-wrap gap-3">
+    <select name="status" class="px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+      <option value="">All Status</option>
+      <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+      <option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option>
+      <option value="paused" {% if status_filter == 'paused' %}selected{% endif %}>Paused</option>
+      <option value="closed" {% if status_filter == 'closed' %}selected{% endif %}>Closed</option>
+    </select>
+    <button type="submit" class="px-5 py-3 rounded-xl gradient-card text-white font-semibold text-sm hover:opacity-90">Filter</button>
+    {% if status_filter %}<a href="{% url 'manage_jobs' %}" class="px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400">Clear</a>{% endif %}
+  </form>
+
+  {% if jobs %}
+  <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50 dark:bg-gray-800">
+          <tr class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <th class="px-6 py-4 text-left">Job</th>
+            <th class="px-6 py-4 text-left">Type</th>
+            <th class="px-6 py-4 text-left">Applications</th>
+            <th class="px-6 py-4 text-left">Status</th>
+            <th class="px-6 py-4 text-left">Posted</th>
+            <th class="px-6 py-4 text-left">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-800">
+          {% for job in jobs %}
+          <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+            <td class="px-6 py-4">
+              <div class="font-semibold text-gray-900 dark:text-white text-sm">{{ job.title }}</div>
+              <div class="text-xs text-gray-500 mt-0.5"><i class="fa-solid fa-location-dot mr-1"></i>{{ job.location }}</div>
+            </td>
+            <td class="px-6 py-4">
+              <span class="text-xs px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg font-medium">{{ job.get_job_type_display }}</span>
+            </td>
+            <td class="px-6 py-4">
+              <a href="{% url 'job_applicants' job.id %}" class="font-bold text-brand-600 hover:underline text-sm">{{ job.applications_count }} →</a>
+            </td>
+            <td class="px-6 py-4">
+              <span class="text-xs px-2.5 py-1 rounded-full font-semibold
+                {% if job.status == 'active' %}bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400
+                {% elif job.status == 'draft' %}bg-gray-100 text-gray-500
+                {% elif job.status == 'paused' %}bg-yellow-100 text-yellow-600
+                {% else %}bg-red-100 text-red-600{% endif %}">
+                {{ job.status|title }}
+              </span>
+            </td>
+            <td class="px-6 py-4 text-xs text-gray-500">{{ job.created_at|date:"d M Y" }}</td>
+            <td class="px-6 py-4">
+              <div class="flex gap-2 flex-wrap">
+                <a href="{% url 'job_applicants' job.id %}" class="text-xs px-3 py-1.5 bg-brand-50 dark:bg-brand-900/20 text-brand-600 rounded-lg hover:bg-brand-100 transition-all font-medium">
+                  <i class="fa-solid fa-users text-xs mr-1"></i>Applicants
+                </a>
+                <a href="{% url 'job_detail' job.id %}" class="text-xs px-3 py-1.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-all font-medium">
+                  View
+                </a>
+                {% if job.status == 'active' %}
+                <form method="POST" action="{% url 'toggle_job_status' job.id %}" class="inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="paused">
+                  <button type="submit" class="text-xs px-3 py-1.5 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 rounded-lg hover:bg-yellow-100 transition-all font-medium">Pause</button>
+                </form>
+                {% elif job.status == 'paused' %}
+                <form method="POST" action="{% url 'toggle_job_status' job.id %}" class="inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="active">
+                  <button type="submit" class="text-xs px-3 py-1.5 bg-green-50 dark:bg-green-900/20 text-green-600 rounded-lg hover:bg-green-100 transition-all font-medium">Activate</button>
+                </form>
+                {% endif %}
+                <form method="POST" action="{% url 'delete_job' job.id %}" class="inline" onsubmit="return confirm('Delete this job permanently?')">
+                  {% csrf_token %}
+                  <button type="submit" class="text-xs px-3 py-1.5 bg-red-50 dark:bg-red-900/20 text-red-600 rounded-lg hover:bg-red-100 transition-all font-medium">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if jobs.has_other_pages %}
+  <div class="flex justify-center gap-2">
+    {% if jobs.has_previous %}<a href="?page={{ jobs.previous_page_number }}&status={{ status_filter }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">← Prev</a>{% endif %}
+    <span class="px-4 py-2 rounded-xl gradient-card text-white text-sm font-semibold">{{ jobs.number }}/{{ jobs.paginator.num_pages }}</span>
+    {% if jobs.has_next %}<a href="?page={{ jobs.next_page_number }}&status={{ status_filter }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">Next →</a>{% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="text-center py-20 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800">
+    <i class="fa-solid fa-briefcase text-6xl text-gray-300 mb-4 block"></i>
+    <h3 class="text-xl font-bold text-gray-600 dark:text-gray-400 mb-2">No jobs posted yet</h3>
+    <a href="{% url 'create_job' %}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl gradient-card text-white text-sm font-semibold hover:opacity-90 mt-4">
+      <i class="fa-solid fa-plus"></i> Post Your First Job
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

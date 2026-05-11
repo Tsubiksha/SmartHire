@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="space-y-6 fade-in">
+  <h2 class="text-2xl font-black text-gray-900 dark:text-white">Saved Jobs ❤️</h2>
+  {% if saved_jobs %}
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    {% for saved in saved_jobs %}
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800 card-hover flex flex-col">
+      <div class="flex items-start justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl gradient-card flex items-center justify-center text-white font-bold">{{ saved.job.company.company_name|first|upper }}</div>
+          <div>
+            <div class="font-bold text-gray-900 dark:text-white text-sm leading-tight">{{ saved.job.company.company_name }}</div>
+            <div class="text-xs text-gray-500">{{ saved.job.location }}</div>
+          </div>
+        </div>
+        <button onclick="removeSaved('{{ saved.job.id }}')" class="w-8 h-8 rounded-lg bg-red-100 text-red-500 flex items-center justify-center hover:bg-red-200 transition-all">
+          <i class="fa-solid fa-heart text-sm"></i>
+        </button>
+      </div>
+      <h3 class="font-bold text-gray-900 dark:text-white mb-2">{{ saved.job.title }}</h3>
+      <div class="flex flex-wrap gap-1 mb-3">
+        {% for skill in saved.job.get_required_skills_list|slice:":3" %}
+        <span class="text-xs bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 px-2 py-1 rounded-lg">{{ skill }}</span>
+        {% endfor %}
+      </div>
+      <div class="flex flex-wrap gap-2 mb-4 text-xs text-gray-500">
+        <span class="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded-lg">{{ saved.job.get_job_type_display }}</span>
+        {% if saved.job.salary_range != "Negotiable" %}<span class="bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 px-2 py-1 rounded-lg">{{ saved.job.salary_range }}</span>{% endif %}
+      </div>
+      <div class="mt-auto">
+        <a href="{% url 'apply_job' saved.job.id %}" class="block text-center py-2.5 rounded-xl gradient-card text-white font-semibold text-sm hover:opacity-90 transition-all">Apply Now →</a>
+      </div>
+      <div class="text-xs text-gray-400 text-center mt-2">Saved {{ saved.saved_at|date:"d M Y" }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if saved_jobs.has_other_pages %}
+  <div class="flex justify-center gap-2">
+    {% if saved_jobs.has_previous %}<a href="?page={{ saved_jobs.previous_page_number }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">← Prev</a>{% endif %}
+    <span class="px-4 py-2 rounded-xl gradient-card text-white text-sm">{{ saved_jobs.number }}/{{ saved_jobs.paginator.num_pages }}</span>
+    {% if saved_jobs.has_next %}<a href="?page={{ saved_jobs.next_page_number }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">Next →</a>{% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="text-center py-20 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 text-gray-400">
+    <i class="fa-regular fa-heart text-6xl mb-4 block opacity-30"></i>
+    <h3 class="text-xl font-bold text-gray-600 dark:text-gray-400 mb-2">No saved jobs yet</h3>
+    <p class="text-sm mb-4">Click the heart icon on any job to save it here</p>
+    <a href="{% url 'job_list' %}" class="inline-block gradient-card text-white px-6 py-2.5 rounded-xl font-semibold text-sm">Browse Jobs →</a>
+  </div>
+  {% endif %}
+</div>
+<script>
+function removeSaved(jobId) {
+  fetch(`/jobs/${jobId}/save/`, {
+    method: 'POST', headers: { 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' }
+  }).then(r => r.json()).then(data => {
+    if (data.action === 'removed') { location.reload(); }
+  });
+}
+</script>
+{% endblock %}

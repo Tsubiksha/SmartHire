@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard - SmartHire{% endblock %}
+{% block content %}
+<div class="space-y-6 fade-in">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h2 class="text-2xl font-black text-gray-900 dark:text-white">Admin Dashboard</h2>
+      <p class="text-gray-500 text-sm mt-1">Platform-wide analytics and management</p>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+      <a href="{% url 'company_verification_list' %}" class="px-4 py-2 rounded-xl bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 text-sm font-medium flex items-center gap-2 hover:bg-yellow-200 transition-all">
+        <i class="fa-solid fa-clock"></i> Pending Verifications ({{ stats.pending_verifications }})
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats Grid -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="w-10 h-10 gradient-card rounded-xl flex items-center justify-center text-white mb-3"><i class="fa-solid fa-users text-sm"></i></div>
+      <div class="text-3xl font-black text-gray-900 dark:text-white">{{ stats.total_users }}</div>
+      <div class="text-sm text-gray-500 mt-1">Total Users</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-green-600 mb-3"><i class="fa-solid fa-graduation-cap text-sm"></i></div>
+      <div class="text-3xl font-black text-green-600">{{ stats.total_students }}</div>
+      <div class="text-sm text-gray-500 mt-1">Students</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center text-blue-600 mb-3"><i class="fa-solid fa-building text-sm"></i></div>
+      <div class="text-3xl font-black text-blue-600">{{ stats.total_companies }}</div>
+      <div class="text-sm text-gray-500 mt-1">Companies</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-xl flex items-center justify-center text-purple-600 mb-3"><i class="fa-solid fa-briefcase text-sm"></i></div>
+      <div class="text-3xl font-black text-purple-600">{{ stats.total_jobs }}</div>
+      <div class="text-sm text-gray-500 mt-1">Total Jobs</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl flex items-center justify-center text-emerald-600 mb-3"><i class="fa-solid fa-circle-dot text-sm"></i></div>
+      <div class="text-3xl font-black text-emerald-600">{{ stats.active_jobs }}</div>
+      <div class="text-sm text-gray-500 mt-1">Active Jobs</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-xl flex items-center justify-center text-indigo-600 mb-3"><i class="fa-solid fa-file-alt text-sm"></i></div>
+      <div class="text-3xl font-black text-indigo-600">{{ stats.total_applications }}</div>
+      <div class="text-sm text-gray-500 mt-1">Applications</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="w-10 h-10 bg-yellow-100 dark:bg-yellow-900/30 rounded-xl flex items-center justify-center text-yellow-600 mb-3"><i class="fa-solid fa-star text-sm"></i></div>
+      <div class="text-3xl font-black text-yellow-600">{{ stats.shortlisted_count }}</div>
+      <div class="text-sm text-gray-500 mt-1">Shortlisted</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="w-10 h-10 bg-green-100 dark:bg-green-900/30 rounded-xl flex items-center justify-center text-green-600 mb-3"><i class="fa-solid fa-trophy text-sm"></i></div>
+      <div class="text-3xl font-black text-green-600">{{ stats.selected_count }}</div>
+      <div class="text-sm text-gray-500 mt-1">Hired</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Charts -->
+    <div class="lg:col-span-2 space-y-5">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+        <h3 class="font-bold text-gray-900 dark:text-white mb-4">Monthly Applications (Last 6 Months)</h3>
+        <div id="appsChart"></div>
+      </div>
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+        <h3 class="font-bold text-gray-900 dark:text-white mb-4">User Registrations</h3>
+        <div id="usersChart"></div>
+      </div>
+    </div>
+
+    <!-- Quick Admin Actions + Pending Verifications -->
+    <div class="space-y-5">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800">
+        <h3 class="font-bold text-gray-900 dark:text-white mb-4">Admin Actions</h3>
+        <div class="space-y-2">
+          <a href="{% url 'user_management' %}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all">
+            <div class="w-9 h-9 gradient-card rounded-lg flex items-center justify-center text-white"><i class="fa-solid fa-users-gear text-sm"></i></div>
+            <div><div class="text-sm font-semibold text-gray-900 dark:text-white">User Management</div><div class="text-xs text-gray-500">{{ stats.total_users }} users</div></div>
+          </a>
+          <a href="{% url 'company_verification_list' %}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all">
+            <div class="w-9 h-9 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg flex items-center justify-center text-yellow-600"><i class="fa-solid fa-building-circle-check text-sm"></i></div>
+            <div><div class="text-sm font-semibold text-gray-900 dark:text-white">Company Verification</div><div class="text-xs text-gray-500">{{ stats.pending_verifications }} pending</div></div>
+          </a>
+          <a href="{% url 'activity_logs' %}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all">
+            <div class="w-9 h-9 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center text-gray-600"><i class="fa-solid fa-scroll text-sm"></i></div>
+            <div><div class="text-sm font-semibold text-gray-900 dark:text-white">Activity Logs</div><div class="text-xs text-gray-500">Audit trail</div></div>
+          </a>
+          <a href="{% url 'settings' %}" class="flex items-center gap-3 p-3 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all">
+            <div class="w-9 h-9 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center text-gray-600"><i class="fa-solid fa-gear text-sm"></i></div>
+            <div><div class="text-sm font-semibold text-gray-900 dark:text-white">Platform Settings</div><div class="text-xs text-gray-500">Configure SmartHire</div></div>
+          </a>
+          <a href="/admin/" class="flex items-center gap-3 p-3 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-900/10 transition-all">
+            <div class="w-9 h-9 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center text-red-600"><i class="fa-solid fa-shield-halved text-sm"></i></div>
+            <div><div class="text-sm font-semibold text-gray-900 dark:text-white">Django Admin</div><div class="text-xs text-gray-500">Database management</div></div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Role Distribution -->
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-5 border border-gray-100 dark:border-gray-800">
+        <h3 class="font-bold text-gray-900 dark:text-white mb-4">User Distribution</h3>
+        <div id="roleChart"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pending Companies -->
+  {% if pending_companies %}
+  <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+    <div class="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
+      <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2">
+        <i class="fa-solid fa-clock text-yellow-500"></i> Pending Company Verifications
+      </h3>
+      <a href="{% url 'company_verification_list' %}" class="text-sm text-brand-600 hover:underline font-medium">View All →</a>
+    </div>
+    <div class="divide-y divide-gray-50 dark:divide-gray-800">
+      {% for company in pending_companies %}
+      <div class="flex items-center justify-between px-6 py-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 gradient-card rounded-lg flex items-center justify-center text-white text-sm font-bold">{{ company.company_name|first|upper }}</div>
+          <div>
+            <div class="font-semibold text-gray-900 dark:text-white text-sm">{{ company.company_name }}</div>
+            <div class="text-xs text-gray-500">{{ company.user.email }} · {{ company.created_at|date:"d M Y" }}</div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <form method="POST" action="{% url 'verify_company' company.id %}" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="approve">
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-green-600 text-white text-xs font-semibold hover:bg-green-700 transition-all">Approve</button>
+          </form>
+          <form method="POST" action="{% url 'verify_company' company.id %}" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reject">
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 transition-all">Reject</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Recent Activity -->
+  {% if recent_activities %}
+  <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+    <div class="flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
+      <h3 class="font-bold text-gray-900 dark:text-white">Recent Activity</h3>
+      <a href="{% url 'activity_logs' %}" class="text-sm text-brand-600 hover:underline font-medium">View All →</a>
+    </div>
+    <div class="divide-y divide-gray-50 dark:divide-gray-800 max-h-80 overflow-y-auto">
+      {% for log in recent_activities %}
+      <div class="flex items-center gap-3 px-6 py-3">
+        <div class="w-2 h-2 bg-brand-500 rounded-full flex-shrink-0"></div>
+        <div class="flex-1 min-w-0">
+          <span class="text-sm font-medium text-gray-900 dark:text-white">{{ log.user.email|default:"System" }}</span>
+          <span class="text-sm text-gray-500 ml-2">{{ log.description|truncatechars:60 }}</span>
+        </div>
+        <span class="text-xs text-gray-400 flex-shrink-0">{{ log.created_at|timesince }} ago</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+{% block extra_js %}
+<script>
+const isDark = document.documentElement.classList.contains('dark');
+const theme = isDark ? 'dark' : 'light';
+
+// Monthly Applications Chart
+const monthlyApps = {{ monthly_apps|safe }};
+if (typeof ApexCharts !== 'undefined') {
+  if (monthlyApps.length > 0) {
+    new ApexCharts(document.getElementById('appsChart'), {
+      chart: { type: 'area', height: 180, toolbar: { show: false }, sparkline: { enabled: false } },
+      series: [{ name: 'Applications', data: monthlyApps.map(d => d.count) }],
+      xaxis: { categories: monthlyApps.map(d => {
+        const dt = new Date(d.month); return dt.toLocaleDateString('en', { month: 'short', year: '2-digit' });
+      })},
+      colors: ['#6366f1'],
+      fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05 } },
+      stroke: { curve: 'smooth', width: 2 },
+      grid: { borderColor: '#f1f5f9' },
+      dataLabels: { enabled: false },
+      theme: { mode: theme }
+    }).render();
+  } else {
+    document.getElementById('appsChart').innerHTML = '<p class="text-center text-gray-400 text-sm py-8">No data yet</p>';
+  }
+
+  // Monthly Users
+  const monthlyUsers = {{ monthly_users|safe }};
+  if (monthlyUsers.length > 0) {
+    new ApexCharts(document.getElementById('usersChart'), {
+      chart: { type: 'bar', height: 180, toolbar: { show: false } },
+      series: [{ name: 'Registrations', data: monthlyUsers.map(d => d.count) }],
+      xaxis: { categories: monthlyUsers.map(d => {
+        const dt = new Date(d.month); return dt.toLocaleDateString('en', { month: 'short', year: '2-digit' });
+      })},
+      colors: ['#10b981'],
+      plotOptions: { bar: { borderRadius: 4, distributed: false } },
+      grid: { borderColor: '#f1f5f9' },
+      dataLabels: { enabled: false },
+      theme: { mode: theme }
+    }).render();
+  } else {
+    document.getElementById('usersChart').innerHTML = '<p class="text-center text-gray-400 text-sm py-8">No data yet</p>';
+  }
+
+  // Role Distribution
+  const roleData = {{ role_distribution|safe }};
+  new ApexCharts(document.getElementById('roleChart'), {
+    chart: { type: 'donut', height: 200 },
+    series: Object.values(roleData),
+    labels: Object.keys(roleData),
+    colors: ['#6366f1', '#10b981', '#f59e0b'],
+    legend: { position: 'bottom' },
+    theme: { mode: theme }
+  }).render();
+}
+</script>
+{% endblock %}
+{% endblock %}

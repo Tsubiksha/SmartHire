@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard - SmartHire{% endblock %}
+{% block content %}
+<div class="space-y-6 fade-in">
+
+  <!-- Welcome Hero -->
+  <div class="gradient-card rounded-3xl p-8 text-white relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10" style="background: url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"80\" cy=\"20\" r=\"40\" fill=\"white\"/></svg>');"></div>
+    <div class="relative flex items-center justify-between flex-wrap gap-4">
+      <div>
+        <h2 class="text-3xl font-bold mb-1">Welcome back, {{ request.user.first_name|default:request.user.username }}! 👋</h2>
+        <p class="text-indigo-200">Here's your recruitment journey overview</p>
+        <div class="mt-4 flex items-center gap-2">
+          {% if student.is_open_to_work %}
+          <span class="bg-green-500/30 text-green-200 text-xs font-semibold px-3 py-1 rounded-full flex items-center gap-1"><i class="fa-solid fa-circle text-green-400 text-xs"></i> Open to Work</span>
+          {% endif %}
+          <span class="bg-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full">{{ student.degree|default:"Student" }}</span>
+        </div>
+      </div>
+      <div class="text-right">
+        <div class="text-5xl font-black mb-1">{{ student.resume_score|default:"—" }}<span class="text-2xl">%</span></div>
+        <div class="text-indigo-200 text-sm">Resume ATS Score</div>
+        <a href="{% url 'upload_resume' %}" class="mt-2 inline-block bg-white/20 hover:bg-white/30 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-all">
+          {% if student.resume %}Update Resume{% else %}Upload Resume{% endif %}
+        </a>
+      </div>
+    </div>
+    <!-- Profile completion bar -->
+    <div class="mt-6">
+      <div class="flex items-center justify-between text-sm mb-2">
+        <span class="text-indigo-200">Profile Completion</span>
+        <span class="font-bold">{{ student.profile_completion }}%</span>
+      </div>
+      <div class="w-full bg-white/20 rounded-full h-2">
+        <div class="bg-white rounded-full h-2 transition-all duration-1000" style="width: {{ student.profile_completion }}%" id="profile-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+    {% with items=stats.items %}
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800 card-hover text-center">
+      <div class="text-3xl font-black text-brand-600 mb-1 counter" data-target="{{ stats.total_applications }}">0</div>
+      <div class="text-xs text-gray-500 font-medium">Applications</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800 card-hover text-center">
+      <div class="text-3xl font-black text-yellow-500 mb-1 counter" data-target="{{ stats.shortlisted }}">0</div>
+      <div class="text-xs text-gray-500 font-medium">Shortlisted</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800 card-hover text-center">
+      <div class="text-3xl font-black text-green-500 mb-1 counter" data-target="{{ stats.selected }}">0</div>
+      <div class="text-xs text-gray-500 font-medium">Selected</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800 card-hover text-center">
+      <div class="text-3xl font-black text-red-500 mb-1 counter" data-target="{{ stats.rejected }}">0</div>
+      <div class="text-xs text-gray-500 font-medium">Rejected</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800 card-hover text-center">
+      <div class="text-3xl font-black text-purple-500 mb-1 counter" data-target="{{ stats.under_review }}">0</div>
+      <div class="text-xs text-gray-500 font-medium">Under Review</div>
+    </div>
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800 card-hover text-center">
+      <div class="text-3xl font-black text-pink-500 mb-1 counter" data-target="{{ stats.saved_jobs }}">0</div>
+      <div class="text-xs text-gray-500 font-medium">Saved Jobs</div>
+    </div>
+    {% endwith %}
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- AI Recommendations -->
+    <div class="lg:col-span-2 bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 bg-brand-100 dark:bg-brand-900/30 rounded-xl flex items-center justify-center">
+            <i class="fa-solid fa-wand-magic-sparkles text-brand-600 dark:text-brand-400"></i>
+          </div>
+          <h3 class="font-bold text-gray-900 dark:text-white">AI Job Recommendations</h3>
+        </div>
+        <a href="{% url 'job_list' %}" class="text-sm text-brand-600 hover:text-brand-700 font-medium">View all →</a>
+      </div>
+
+      {% if recommendations %}
+      <div class="space-y-3">
+        {% for rec in recommendations %}
+        <div class="flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-all group">
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-400 to-purple-500 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+            {{ rec.job.company.company_name|first|upper }}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold text-gray-900 dark:text-white truncate">{{ rec.job.title }}</div>
+            <div class="text-sm text-gray-500">{{ rec.job.company.company_name }} · {{ rec.job.location }}</div>
+            <div class="flex flex-wrap gap-1 mt-1">
+              {% for skill in rec.matched_skills|slice:":3" %}
+              <span class="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-0.5 rounded-full">✓ {{ skill }}</span>
+              {% endfor %}
+              {% for skill in rec.missing_skills|slice:":2" %}
+              <span class="text-xs bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full">✗ {{ skill }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <div class="text-2xl font-black {% if rec.match_score >= 70 %}text-green-500{% elif rec.match_score >= 40 %}text-yellow-500{% else %}text-red-500{% endif %}">{{ rec.match_score|floatformat:0 }}%</div>
+            <div class="text-xs text-gray-500">Match</div>
+            <a href="{% url 'job_detail' rec.job.id %}" class="mt-1 text-xs text-brand-600 hover:underline">Apply →</a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-center py-12 text-gray-400">
+        <i class="fa-solid fa-wand-magic-sparkles text-4xl mb-3 block"></i>
+        <p class="font-medium">Complete your profile & add skills to get AI recommendations!</p>
+        <a href="{% url 'student_profile' %}" class="mt-3 inline-block text-sm text-brand-600 hover:underline">Complete Profile →</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Skill Gap -->
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-8 h-8 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center">
+          <i class="fa-solid fa-chart-pie text-orange-500"></i>
+        </div>
+        <h3 class="font-bold text-gray-900 dark:text-white">Skill Gap Analysis</h3>
+      </div>
+      {% if skill_gap.gap_skills %}
+      <div class="mb-4">
+        <p class="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wide">Top Skills to Learn</p>
+        <div class="space-y-2">
+          {% for item in skill_gap.gap_skills|slice:":6" %}
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ item.skill }}</span>
+            <div class="flex items-center gap-2">
+              <div class="w-20 bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
+                <div class="bg-orange-500 h-1.5 rounded-full" style="width: {{ item.demand|floatformat:0 }}0%"></div>
+              </div>
+              <span class="text-xs text-orange-500 font-semibold w-6">{{ item.demand }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% if skill_gap.already_have %}
+      <div>
+        <p class="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wide">Skills You Have ✓</p>
+        <div class="flex flex-wrap gap-1">
+          {% for item in skill_gap.already_have|slice:":6" %}
+          <span class="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded-full">{{ item.skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% else %}
+      <div class="text-center py-8 text-gray-400">
+        <i class="fa-solid fa-chart-pie text-3xl mb-2 block"></i>
+        <p class="text-sm">Add your skills to see gap analysis</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent Applications -->
+  <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-bold text-gray-900 dark:text-white flex items-center gap-2">
+        <i class="fa-solid fa-file-alt text-brand-500"></i> Recent Applications
+      </h3>
+      <a href="{% url 'my_applications' %}" class="text-sm text-brand-600 hover:text-brand-700 font-medium">View all →</a>
+    </div>
+    {% if recent_applications %}
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead><tr class="text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-100 dark:border-gray-800">
+          <th class="pb-3 text-left">Job</th><th class="pb-3 text-left">Company</th><th class="pb-3 text-left">Applied</th><th class="pb-3 text-left">Match</th><th class="pb-3 text-left">Status</th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-800">
+          {% for app in recent_applications %}
+          <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+            <td class="py-3 font-medium text-gray-900 dark:text-white text-sm">{{ app.job.title }}</td>
+            <td class="py-3 text-gray-500 text-sm">{{ app.job.company.company_name }}</td>
+            <td class="py-3 text-gray-500 text-sm">{{ app.applied_at|date:"d M Y" }}</td>
+            <td class="py-3">
+              <span class="text-sm font-bold {% if app.match_score >= 70 %}text-green-500{% elif app.match_score >= 40 %}text-yellow-500{% else %}text-gray-400{% endif %}">
+                {{ app.match_score }}%
+              </span>
+            </td>
+            <td class="py-3">
+              <span class="text-xs font-semibold px-2 py-1 rounded-full
+                {% if app.status == 'selected' %}bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400
+                {% elif app.status == 'shortlisted' %}bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400
+                {% elif app.status == 'rejected' %}bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400
+                {% elif app.status == 'interview_scheduled' %}bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400
+                {% else %}bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400{% endif %}">
+                {{ app.get_status_display }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-12 text-gray-400">
+      <i class="fa-solid fa-file-circle-xmark text-4xl mb-3 block"></i>
+      <p class="font-medium">No applications yet</p>
+      <a href="{% url 'job_list' %}" class="mt-2 inline-block text-brand-600 hover:underline text-sm">Browse Jobs →</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+// Animated counter
+document.querySelectorAll('.counter').forEach(el => {
+  const target = parseInt(el.dataset.target) || 0;
+  let current = 0;
+  const step = Math.max(1, Math.ceil(target / 30));
+  const timer = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = current;
+    if (current >= target) clearInterval(timer);
+  }, 40);
+});
+</script>
+{% endblock %}

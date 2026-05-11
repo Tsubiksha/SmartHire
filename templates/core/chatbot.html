@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}AI Assistant - SmartHire{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto h-full flex flex-col fade-in" style="height: calc(100vh - 8rem);">
+  <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 flex flex-col h-full overflow-hidden shadow-xl">
+    <!-- Header -->
+    <div class="gradient-card p-6 flex-shrink-0">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
+          <i class="fa-solid fa-robot text-white text-xl"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-bold text-white">SmartHire AI Assistant</h2>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+            <span class="text-indigo-200 text-sm">Online · Powered by SmartHire AI</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat Messages -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-4" id="chat-messages">
+      <!-- Initial message -->
+      <div class="flex items-start gap-3" id="initial-msg">
+        <div class="w-8 h-8 gradient-card rounded-xl flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-robot text-xs"></i></div>
+        <div class="bg-gray-100 dark:bg-gray-800 rounded-2xl rounded-tl-none p-4 max-w-md">
+          <p class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed">👋 Hello, <strong>{{ request.user.first_name|default:request.user.username }}</strong>! I'm your AI career assistant. I can help you with:</p>
+          <ul class="mt-2 text-sm text-gray-600 dark:text-gray-400 space-y-1">
+            <li>🎯 Job recommendations based on your skills</li>
+            <li>📄 Resume improvement tips</li>
+            <li>📊 Skill gap analysis</li>
+            <li>🔥 In-demand skill trends</li>
+          </ul>
+          <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">What would you like to know?</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Suggestions -->
+    <div class="p-4 border-t border-gray-100 dark:border-gray-800 flex-shrink-0" id="suggestions-bar">
+      <div class="flex flex-wrap gap-2" id="suggestions-container">
+        <button onclick="sendMessage('Suggest jobs for me')" class="suggestion-btn text-xs bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 px-3 py-2 rounded-xl hover:bg-brand-100 transition-all font-medium">🎯 Suggest jobs for me</button>
+        <button onclick="sendMessage('How to improve my resume')" class="suggestion-btn text-xs bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 px-3 py-2 rounded-xl hover:bg-purple-100 transition-all font-medium">📄 Improve my resume</button>
+        <button onclick="sendMessage('Show my skill gap')" class="suggestion-btn text-xs bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 px-3 py-2 rounded-xl hover:bg-orange-100 transition-all font-medium">📊 Skill gap analysis</button>
+        <button onclick="sendMessage('Top skills in demand')" class="suggestion-btn text-xs bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 px-3 py-2 rounded-xl hover:bg-green-100 transition-all font-medium">🔥 Top skills in demand</button>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="p-4 border-t border-gray-100 dark:border-gray-800 flex-shrink-0">
+      <div class="flex gap-3">
+        <input type="text" id="chat-input" placeholder="Ask me anything about your career..." autocomplete="off"
+          class="flex-1 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all text-sm">
+        <button onclick="sendFromInput()" id="send-btn"
+          class="w-12 h-12 gradient-card rounded-xl flex items-center justify-center text-white hover:opacity-90 transition-all shadow-lg shadow-indigo-500/30 flex-shrink-0">
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const chatMessages = document.getElementById('chat-messages');
+
+function sendFromInput() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  sendMessage(msg);
+  input.value = '';
+}
+
+document.getElementById('chat-input').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') sendFromInput();
+});
+
+function addMessage(text, isUser) {
+  const div = document.createElement('div');
+  div.className = `flex items-start gap-3 ${isUser ? 'flex-row-reverse' : ''} fade-in`;
+  const avatar = isUser
+    ? `<div class="w-8 h-8 gradient-card rounded-xl flex items-center justify-center text-white flex-shrink-0 text-xs font-bold">{{ request.user.first_name|first|default:"U"|upper }}</div>`
+    : `<div class="w-8 h-8 gradient-card rounded-xl flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-robot text-xs"></i></div>`;
+  const bubbleClass = isUser
+    ? 'bg-brand-600 text-white rounded-2xl rounded-tr-none'
+    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-2xl rounded-tl-none';
+  div.innerHTML = `${avatar}<div class="${bubbleClass} p-4 max-w-sm"><pre class="whitespace-pre-wrap text-sm font-sans leading-relaxed">${text}</pre></div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function addTyping() {
+  const div = document.createElement('div');
+  div.className = 'flex items-start gap-3';
+  div.id = 'typing-indicator';
+  div.innerHTML = `<div class="w-8 h-8 gradient-card rounded-xl flex items-center justify-center text-white flex-shrink-0"><i class="fa-solid fa-robot text-xs"></i></div>
+    <div class="bg-gray-100 dark:bg-gray-800 rounded-2xl rounded-tl-none p-4 flex items-center gap-1">
+      <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+      <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay:0.1s"></div>
+      <div class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay:0.2s"></div>
+    </div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function removeTyping() {
+  const typing = document.getElementById('typing-indicator');
+  if (typing) typing.remove();
+}
+
+function updateSuggestions(suggestions) {
+  const container = document.getElementById('suggestions-container');
+  container.innerHTML = '';
+  const colors = ['brand', 'purple', 'orange', 'green'];
+  suggestions.forEach((s, i) => {
+    const c = colors[i % colors.length];
+    const btn = document.createElement('button');
+    btn.onclick = () => sendMessage(s);
+    btn.className = `suggestion-btn text-xs bg-${c}-50 dark:bg-${c}-900/20 text-${c}-600 dark:text-${c}-400 px-3 py-2 rounded-xl hover:bg-${c}-100 transition-all font-medium`;
+    btn.textContent = s;
+    container.appendChild(btn);
+  });
+}
+
+async function sendMessage(message) {
+  addMessage(message, true);
+  addTyping();
+  document.getElementById('send-btn').disabled = true;
+
+  try {
+    const response = await fetch('{% url "chatbot_api" %}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ message })
+    });
+    const data = await response.json();
+    removeTyping();
+    addMessage(data.response, false);
+    if (data.suggestions && data.suggestions.length > 0) updateSuggestions(data.suggestions);
+  } catch (e) {
+    removeTyping();
+    addMessage('Sorry, I encountered an error. Please try again.', false);
+  } finally {
+    document.getElementById('send-btn').disabled = false;
+  }
+}
+</script>
+{% endblock %}

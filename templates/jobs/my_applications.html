@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6 fade-in">
+  <div class="flex items-center justify-between">
+    <h2 class="text-2xl font-black text-gray-900 dark:text-white">My Applications</h2>
+    <a href="{% url 'job_list' %}" class="px-4 py-2 rounded-xl gradient-card text-white text-sm font-medium">Browse Jobs →</a>
+  </div>
+  <!-- Status Filter -->
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'my_applications' %}" class="px-4 py-2 rounded-xl text-sm font-medium {% if not status_filter %}gradient-card text-white{% else %}bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700{% endif %}">All</a>
+    {% for val, label in status_choices %}
+    <a href="?status={{ val }}" class="px-4 py-2 rounded-xl text-sm font-medium {% if status_filter == val %}gradient-card text-white{% else %}bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if applications %}
+  <div class="space-y-4">
+    {% for app in applications %}
+    <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800 card-hover">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 gradient-card rounded-xl flex items-center justify-center text-white font-bold text-lg">{{ app.job.company.company_name|first|upper }}</div>
+          <div>
+            <div class="font-bold text-gray-900 dark:text-white">{{ app.job.title }}</div>
+            <div class="text-sm text-gray-500">{{ app.job.company.company_name }} · {{ app.job.location }}</div>
+            <div class="text-xs text-gray-400 mt-1">Applied {{ app.applied_at|date:"d M Y" }}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <div class="text-2xl font-black {% if app.match_score >= 70 %}text-green-500{% elif app.match_score >= 40 %}text-yellow-500{% else %}text-gray-400{% endif %}">{{ app.match_score }}%</div>
+            <div class="text-xs text-gray-500">Match</div>
+          </div>
+          <span class="text-sm font-semibold px-3 py-1.5 rounded-xl
+            {% if app.status == 'selected' %}bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400
+            {% elif app.status == 'shortlisted' or app.status == 'interview_scheduled' %}bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400
+            {% elif app.status == 'rejected' %}bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400
+            {% else %}bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400{% endif %}">
+            {{ app.get_status_display }}
+          </span>
+        </div>
+      </div>
+      {% if app.status == 'interview_scheduled' %}
+      <div class="mt-4 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 text-sm text-purple-700 dark:text-purple-400 flex items-center gap-2">
+        <i class="fa-solid fa-calendar-check"></i> Interview scheduled! Check your notifications for details.
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if applications.has_other_pages %}
+  <div class="flex justify-center gap-2">
+    {% if applications.has_previous %}<a href="?page={{ applications.previous_page_number }}&status={{ status_filter }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">← Prev</a>{% endif %}
+    <span class="px-4 py-2 rounded-xl gradient-card text-white text-sm">{{ applications.number }}/{{ applications.paginator.num_pages }}</span>
+    {% if applications.has_next %}<a href="?page={{ applications.next_page_number }}&status={{ status_filter }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">Next →</a>{% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="text-center py-20 text-gray-400">
+    <i class="fa-solid fa-file-circle-xmark text-6xl mb-4 block opacity-30"></i>
+    <h3 class="text-xl font-bold text-gray-600 dark:text-gray-400 mb-2">No applications yet</h3>
+    <a href="{% url 'job_list' %}" class="mt-2 inline-block gradient-card text-white px-6 py-2.5 rounded-xl font-semibold text-sm">Browse Jobs →</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

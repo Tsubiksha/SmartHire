@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6 fade-in">
+  <h2 class="text-2xl font-black text-gray-900 dark:text-white">Resume Analysis 🤖</h2>
+  {% if student.resume %}
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div class="text-center bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+      <div class="text-5xl font-black {% if student.resume_score >= 70 %}text-green-500{% elif student.resume_score >= 40 %}text-yellow-500{% else %}text-red-500{% endif %} mb-2">{{ student.resume_score }}%</div>
+      <div class="text-gray-500 font-medium">ATS Score</div>
+    </div>
+    <div class="text-center bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+      <div class="text-5xl font-black text-brand-600 mb-2">{{ student.get_skills_list|length }}</div>
+      <div class="text-gray-500 font-medium">Skills Detected</div>
+    </div>
+    <div class="text-center bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+      <div class="text-5xl font-black text-purple-500 mb-2">{{ student.resume_analyzed_at|date:"d M"|default:"—" }}</div>
+      <div class="text-gray-500 font-medium">Last Analyzed</div>
+    </div>
+  </div>
+
+  {% if analysis %}
+  <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+    <h3 class="font-bold text-gray-900 dark:text-white mb-4">Detected Skills</h3>
+    <div class="flex flex-wrap gap-2">
+      {% for skill in analysis.tech_skills %}
+      <span class="bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 px-3 py-1.5 rounded-xl text-sm font-medium">{{ skill }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if analysis.suggestions %}
+  <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+    <h3 class="font-bold text-gray-900 dark:text-white mb-4">Improvement Suggestions</h3>
+    <div class="space-y-3">
+      {% for s in analysis.suggestions %}
+      <div class="flex items-start gap-3 p-4 rounded-xl {% if s.priority == 'high' %}bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800{% elif s.priority == 'medium' %}bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800{% else %}bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800{% endif %}">
+        <span class="text-2xl">{{ s.icon }}</span>
+        <div>
+          <div class="font-semibold text-sm text-gray-900 dark:text-white">{{ s.category }}</div>
+          <div class="text-sm text-gray-600 dark:text-gray-400 mt-0.5">{{ s.suggestion }}</div>
+        </div>
+        <span class="ml-auto text-xs font-medium px-2 py-1 rounded-full
+          {% if s.priority == 'high' %}bg-red-100 text-red-600{% elif s.priority == 'medium' %}bg-yellow-100 text-yellow-600{% else %}bg-blue-100 text-blue-600{% endif %}">
+          {{ s.priority|title }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <div class="flex gap-3">
+    <a href="{% url 'upload_resume' %}" class="px-6 py-3 rounded-xl gradient-card text-white font-semibold hover:opacity-90 transition-all flex items-center gap-2 shadow-lg shadow-indigo-500/30">
+      <i class="fa-solid fa-upload"></i> Upload New Resume
+    </a>
+    <a href="{% url 'student_profile' %}" class="px-6 py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 font-semibold hover:bg-gray-50 transition-all">← Back to Profile</a>
+  </div>
+
+  {% else %}
+  <div class="text-center py-20 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800">
+    <i class="fa-solid fa-file-circle-question text-6xl mb-4 block text-gray-300"></i>
+    <h3 class="text-xl font-bold text-gray-600 dark:text-gray-400 mb-2">No resume uploaded yet</h3>
+    <p class="text-gray-400 mb-6">Upload your PDF or DOCX resume to get AI analysis</p>
+    <form method="POST" action="{% url 'upload_resume' %}" enctype="multipart/form-data" class="inline-flex items-center gap-3">
+      {% csrf_token %}
+      <input type="file" name="resume" accept=".pdf,.docx,.doc" required class="text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+      <button type="submit" class="px-6 py-2.5 rounded-xl gradient-card text-white font-semibold hover:opacity-90 transition-all flex items-center gap-2">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Analyze Resume
+      </button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

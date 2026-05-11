@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}{{ job.title }} - SmartHire{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6 fade-in">
+  <!-- Job Header -->
+  <div class="bg-white dark:bg-gray-900 rounded-2xl p-8 border border-gray-100 dark:border-gray-800">
+    <div class="flex items-start justify-between flex-wrap gap-4 mb-6">
+      <div class="flex items-center gap-4">
+        <div class="w-16 h-16 rounded-2xl gradient-card flex items-center justify-center text-white font-black text-2xl shadow-lg">
+          {{ job.company.company_name|first|upper }}
+        </div>
+        <div>
+          <h1 class="text-2xl font-black text-gray-900 dark:text-white">{{ job.title }}</h1>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="text-gray-600 dark:text-gray-400 font-medium">{{ job.company.company_name }}</span>
+            {% if job.company.is_verified %}<i class="fa-solid fa-shield-check text-green-500" title="Verified Company"></i>{% endif %}
+          </div>
+          <div class="flex flex-wrap gap-2 mt-2 text-sm text-gray-500">
+            <span class="flex items-center gap-1"><i class="fa-solid fa-location-dot"></i>{{ job.location }}</span>
+            <span>·</span>
+            <span>{{ job.get_job_type_display }}</span>
+            <span>·</span>
+            <span>{{ job.get_experience_level_display }}</span>
+            {% if job.salary_range != "Negotiable" %}<span>·</span><span class="text-green-600 font-medium">{{ job.salary_range }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if user.is_student %}
+      <div class="flex gap-3">
+        <button onclick="toggleSaveDetail('{{ job.id }}')" id="save-detail-btn"
+          class="px-4 py-2.5 rounded-xl border {% if has_saved %}border-red-300 bg-red-50 dark:bg-red-900/20 text-red-600{% else %}border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-red-300 hover:text-red-500{% endif %} font-medium text-sm transition-all flex items-center gap-2">
+          <i class="fa-{% if has_saved %}solid{% else %}regular{% endif %} fa-heart"></i>
+          {% if has_saved %}Saved{% else %}Save{% endif %}
+        </button>
+        {% if has_applied %}
+        <span class="px-6 py-2.5 rounded-xl bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 font-semibold text-sm flex items-center gap-2">
+          <i class="fa-solid fa-check-circle"></i> Already Applied
+        </span>
+        {% else %}
+        <a href="{% url 'apply_job' job.id %}" class="px-6 py-2.5 rounded-xl gradient-card text-white font-semibold text-sm hover:opacity-90 transition-all flex items-center gap-2 shadow-lg shadow-indigo-500/30">
+          <i class="fa-solid fa-paper-plane"></i> Apply Now
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- AI Match Score (students only) -->
+    {% if user.is_student and match_info %}
+    <div class="p-5 rounded-2xl border-2 {% if match_info.score >= 70 %}border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/10{% elif match_info.score >= 40 %}border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/10{% else %}border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/10{% endif %}">
+      <div class="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <div class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1 flex items-center gap-2">
+            <i class="fa-solid fa-robot text-brand-500"></i> AI Match Analysis
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {% for skill in match_info.matched_skills %}
+            <span class="text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded-full">✓ {{ skill }}</span>
+            {% endfor %}
+            {% for skill in match_info.missing_skills|slice:":4" %}
+            <span class="text-xs bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-1 rounded-full">✗ {{ skill }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-4xl font-black {% if match_info.score >= 70 %}text-green-500{% elif match_info.score >= 40 %}text-yellow-500{% else %}text-red-500{% endif %}">{{ match_info.score|floatformat:0 }}%</div>
+          <div class="text-xs text-gray-500">Match Score</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Job Details -->
+    <div class="lg:col-span-2 space-y-6">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-8 border border-gray-100 dark:border-gray-800">
+        <h2 class="font-bold text-gray-900 dark:text-white text-lg mb-4">Job Description</h2>
+        <div class="prose prose-gray dark:prose-invert max-w-none text-gray-600 dark:text-gray-400 leading-relaxed">{{ job.description|linebreaks }}</div>
+
+        {% if job.requirements %}
+        <h3 class="font-bold text-gray-900 dark:text-white text-lg mt-6 mb-3">Requirements</h3>
+        <div class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ job.requirements|linebreaks }}</div>
+        {% endif %}
+
+        {% if job.responsibilities %}
+        <h3 class="font-bold text-gray-900 dark:text-white text-lg mt-6 mb-3">Responsibilities</h3>
+        <div class="text-gray-600 dark:text-gray-400 leading-relaxed">{{ job.responsibilities|linebreaks }}</div>
+        {% endif %}
+
+        <h3 class="font-bold text-gray-900 dark:text-white text-lg mt-6 mb-3">Required Skills</h3>
+        <div class="flex flex-wrap gap-2">
+          {% for skill in job.get_required_skills_list %}
+          <span class="bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400 px-3 py-1.5 rounded-xl text-sm font-medium">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="space-y-4">
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+        <h3 class="font-bold text-gray-900 dark:text-white mb-4">Job Overview</h3>
+        <div class="space-y-3 text-sm">
+          <div class="flex items-center gap-3"><i class="fa-solid fa-briefcase text-brand-500 w-5"></i><div><div class="text-gray-500 text-xs">Job Type</div><div class="font-medium dark:text-white">{{ job.get_job_type_display }}</div></div></div>
+          <div class="flex items-center gap-3"><i class="fa-solid fa-star text-yellow-500 w-5"></i><div><div class="text-gray-500 text-xs">Experience</div><div class="font-medium dark:text-white">{{ job.get_experience_level_display }}</div></div></div>
+          <div class="flex items-center gap-3"><i class="fa-solid fa-users text-purple-500 w-5"></i><div><div class="text-gray-500 text-xs">Openings</div><div class="font-medium dark:text-white">{{ job.openings }}</div></div></div>
+          {% if job.deadline %}<div class="flex items-center gap-3"><i class="fa-solid fa-calendar text-red-500 w-5"></i><div><div class="text-gray-500 text-xs">Deadline</div><div class="font-medium dark:text-white">{{ job.deadline|date:"d M Y" }}</div></div></div>{% endif %}
+          <div class="flex items-center gap-3"><i class="fa-solid fa-money-bill text-green-500 w-5"></i><div><div class="text-gray-500 text-xs">Salary</div><div class="font-medium dark:text-white">{{ job.salary_range }}</div></div></div>
+          <div class="flex items-center gap-3"><i class="fa-solid fa-eye text-gray-400 w-5"></i><div><div class="text-gray-500 text-xs">Views</div><div class="font-medium dark:text-white">{{ job.views_count }}</div></div></div>
+        </div>
+      </div>
+
+      <!-- Company Card -->
+      <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+        <h3 class="font-bold text-gray-900 dark:text-white mb-4">About the Company</h3>
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-12 h-12 gradient-card rounded-xl flex items-center justify-center text-white font-bold">{{ job.company.company_name|first|upper }}</div>
+          <div>
+            <div class="font-semibold dark:text-white">{{ job.company.company_name }}</div>
+            <div class="text-xs text-gray-500">{{ job.company.industry|default:"Technology" }}</div>
+          </div>
+        </div>
+        <p class="text-sm text-gray-500 line-clamp-3">{{ job.company.description|default:"A great company to work for." }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleSaveDetail(jobId) {
+  fetch(`/jobs/${jobId}/save/`, {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' }
+  }).then(r => r.json()).then(data => {
+    const btn = document.getElementById('save-detail-btn');
+    if (data.action === 'saved') {
+      btn.innerHTML = '<i class="fa-solid fa-heart"></i> Saved';
+      btn.classList.add('border-red-300', 'bg-red-50', 'text-red-600');
+      showToast('Job saved! ❤️', 'success');
+    } else {
+      btn.innerHTML = '<i class="fa-regular fa-heart"></i> Save';
+      btn.classList.remove('border-red-300', 'bg-red-50', 'text-red-600');
+      showToast('Removed from saved', 'info');
+    }
+  });
+}
+</script>
+{% endblock %}

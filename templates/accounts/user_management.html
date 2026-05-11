@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}User Management - SmartHire{% endblock %}
+{% block content %}
+<div class="space-y-6 fade-in">
+  <div class="flex items-center justify-between flex-wrap gap-4">
+    <div>
+      <h2 class="text-2xl font-black text-gray-900 dark:text-white">User Management</h2>
+      <p class="text-gray-500 text-sm mt-1">{{ total_users }} total users on the platform</p>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <form method="GET" class="flex flex-wrap gap-3">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by email, name or username..."
+      class="flex-1 min-w-56 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+    <select name="role" class="px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+      <option value="">All Roles</option>
+      <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students</option>
+      <option value="company" {% if role_filter == 'company' %}selected{% endif %}>Companies</option>
+      <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admins</option>
+    </select>
+    <button type="submit" class="px-5 py-3 rounded-xl gradient-card text-white font-semibold text-sm hover:opacity-90">Search</button>
+    {% if q or role_filter %}<a href="{% url 'user_management' %}" class="px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400 flex items-center">Clear</a>{% endif %}
+  </form>
+
+  <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50 dark:bg-gray-800">
+          <tr class="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+            <th class="px-6 py-4 text-left">User</th>
+            <th class="px-6 py-4 text-left">Role</th>
+            <th class="px-6 py-4 text-left">Joined</th>
+            <th class="px-6 py-4 text-left">Status</th>
+            <th class="px-6 py-4 text-left">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50 dark:divide-gray-800">
+          {% for u in users %}
+          <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 gradient-card rounded-xl flex items-center justify-center text-white text-sm font-bold">
+                  {{ u.first_name|first|default:u.username|first|upper }}
+                </div>
+                <div>
+                  <div class="font-semibold text-gray-900 dark:text-white text-sm">{{ u.full_name }}</div>
+                  <div class="text-xs text-gray-500">{{ u.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-6 py-4">
+              <span class="text-xs font-semibold px-2 py-1 rounded-full
+                {% if u.role == 'admin' %}bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400
+                {% elif u.role == 'company' %}bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400
+                {% else %}bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400{% endif %}">
+                {{ u.get_role_display|default:u.role|title }}
+              </span>
+            </td>
+            <td class="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">{{ u.date_joined|date:"d M Y" }}</td>
+            <td class="px-6 py-4">
+              <span class="text-xs font-semibold px-2 py-1 rounded-full {% if u.is_active %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-600{% endif %}">
+                {% if u.is_active %}Active{% else %}Suspended{% endif %}
+              </span>
+            </td>
+            <td class="px-6 py-4">
+              {% if u != request.user %}
+              <form method="POST" action="{% url 'toggle_user_status' u.id %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" onclick="return confirm('{% if u.is_active %}Suspend{% else %}Activate{% endif %} {{ u.email }}?')"
+                  class="text-xs font-semibold px-3 py-1.5 rounded-lg transition-all
+                  {% if u.is_active %}bg-red-50 dark:bg-red-900/20 text-red-600 hover:bg-red-100{% else %}bg-green-50 dark:bg-green-900/20 text-green-600 hover:bg-green-100{% endif %}">
+                  {% if u.is_active %}<i class="fa-solid fa-ban mr-1"></i>Suspend{% else %}<i class="fa-solid fa-circle-check mr-1"></i>Activate{% endif %}
+                </button>
+              </form>
+              {% else %}
+              <span class="text-xs text-gray-400 italic">Current user</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center py-12 text-gray-400">No users found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if users.has_other_pages %}
+  <div class="flex justify-center gap-2">
+    {% if users.has_previous %}<a href="?page={{ users.previous_page_number }}&q={{ q }}&role={{ role_filter }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">← Prev</a>{% endif %}
+    <span class="px-4 py-2 rounded-xl gradient-card text-white text-sm font-semibold">{{ users.number }}/{{ users.paginator.num_pages }}</span>
+    {% if users.has_next %}<a href="?page={{ users.next_page_number }}&q={{ q }}&role={{ role_filter }}" class="px-4 py-2 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm">Next →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
